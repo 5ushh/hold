@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hold — find your climbing partner</title>
+<style>
+  :root{
+    --bg:#0e0d0f;--panel:#17151a;--panel2:#201d24;--line:#2c2830;
+    --ink:#f4f1ee;--muted:#9a9299;--chalk:#eef0f2;
+    --rock:#c76b4a;--rock-2:#e08b5c;--moss:#7fae7a;--sky:#6ea4c8;--warn:#e2b24a;
+    --radius:20px;--shadow:0 10px 30px rgba(0,0,0,.45);
+    font-synthesis:none;
+  }
+  :root[data-theme="light"]{
+    --bg:#f5f2ee;--panel:#ffffff;--panel2:#efeae3;--line:#e4ddd3;
+    --ink:#1c1813;--muted:#857b72;--chalk:#1c1813;
+    --shadow:0 10px 30px rgba(120,100,80,.18);
+  }
+  :root[data-theme="light"] .chip.on{color:#fff}
+  :root[data-theme="light"] .card .photo .who .nm{color:#fff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:#000;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+  .phone{position:relative;width:390px;max-width:100%;height:844px;max-height:92vh;background:var(--bg);border-radius:46px;overflow:hidden;box-shadow:var(--shadow),0 0 0 11px #1b1a1d,0 0 0 13px #2a282c;display:flex;flex-direction:column}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:140px;height:28px;background:#000;border-radius:0 0 18px 18px;z-index:40}
+  .statusbar{height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:700;z-index:30}
+  .statusbar .dots{display:flex;gap:5px;align-items:center}
+  .screen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch}
+  .screen::-webkit-scrollbar{display:none}
+
+  .btn{border:0;cursor:pointer;font-family:inherit;font-weight:800;border-radius:14px;font-size:15px;transition:transform .08s ease,filter .15s}
+  .btn:active{transform:scale(.96)}
+  .btn-primary{background:linear-gradient(135deg,var(--rock),var(--rock-2));color:#1a0f09;padding:15px;width:100%}
+  .btn-ghost{background:var(--panel2);color:var(--ink);padding:13px;width:100%;border:1px solid var(--line)}
+  .pill{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+  .pill.grade{background:rgba(199,107,74,.16);border-color:rgba(199,107,74,.4);color:var(--rock-2)}
+  .pill.live{background:rgba(127,174,122,.16);border-color:rgba(127,174,122,.4);color:var(--moss)}
+  .tag{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  h1,h2,h3{margin:0}.muted{color:var(--muted)}
+  .row{display:flex;align-items:center;gap:12px}
+
+  /* splash */
+  #splash{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 0%,#241b17 0%,var(--bg) 55%);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;transition:opacity .5s,transform .5s}
+  #splash.hide{opacity:0;transform:scale(1.04);pointer-events:none}
+  .logo{display:flex;flex-direction:column;align-items:center;gap:16px}
+  .mark{width:92px;height:92px;filter:drop-shadow(0 8px 18px rgba(199,107,74,.5))}
+  .wordmark{font-size:50px;font-weight:900;letter-spacing:-.03em}
+  .tagline{color:var(--muted);font-size:16px;font-weight:600;text-align:center;margin-top:-4px}
+  .splash-cta{position:absolute;bottom:56px;left:40px;right:40px}
+
+  .head{padding:6px 20px 10px;display:flex;align-items:center;justify-content:space-between}
+  .head h2{font-size:26px;font-weight:900;letter-spacing:-.02em}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#3a2f2a,#5a463c);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;border:1px solid var(--line)}
+
+  /* discover */
+  .filterbar{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 14px;scrollbar-width:none}
+  .filterbar::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+  .chip.on{background:var(--chalk);color:#111;border-color:var(--chalk)}
+  .deck{position:relative;height:496px;margin:0 20px}
+  .card{position:absolute;inset:0;background:var(--panel);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.7,.3,1),opacity .35s}
+  .card .photo{height:58%;position:relative;display:flex;align-items:flex-end;padding:16px}
+  .card .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(10,9,11,.85) 100%)}
+  .card .who{position:relative;z-index:2}
+  .card .who .nm{font-size:25px;font-weight:900;display:flex;align-items:center;gap:8px}
+  .card .who .mt{color:#e9e2dc;font-size:14px;font-weight:600;margin-top:2px}
+  .card .body{padding:15px 18px;display:flex;flex-direction:column;gap:11px}
+  .card .grades{display:flex;gap:8px;flex-wrap:wrap}
+  .card .bio{font-size:14px;line-height:1.45;color:#cfc8c4}
+  .card .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .swipe-actions{display:flex;justify-content:center;gap:28px;margin:18px 20px 0}
+  .fab{width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);transition:transform .08s}
+  .fab:active{transform:scale(.9)}
+  .fab.pass{color:var(--muted)}
+  .fab.like{background:linear-gradient(135deg,var(--rock),var(--rock-2));border:0}
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;color:var(--muted)}
+  .toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;padding:12px 18px;border-radius:14px;opacity:0;transition:.3s;z-index:60;box-shadow:var(--shadow)}
+  .themebtn{width:38px;height:38px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:transform .08s}
+  .themebtn:active{transform:scale(.9)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* assistant */
+  #v-assistant{flex-direction:column;height:100%}
+  .chat{flex:1;overflow-y:auto;padding:4px 16px 12px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+  .chat::-webkit-scrollbar{display:none}
+  .msg{max-width:84%;padding:12px 15px;border-radius:18px;font-size:14.5px;line-height:1.45;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--rock),var(--rock-2));color:#1a0f09;font-weight:600;border-bottom-right-radius:6px}
+  .msg.bot b{color:var(--rock-2)}
+  .mini{align-self:flex-start;max-width:90%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;animation:pop .25s ease}
+  .mini .pic{width:50px;height:50px;border-radius:12px;flex:0 0 50px}
+  .mini .inf{flex:1;min-width:0}
+  .mini .inf .nm{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+  .mini .inf .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .mini .go{background:var(--panel2);border:1px solid var(--line);color:var(--rock-2);font-weight:800;font-size:12px;padding:8px 10px;border-radius:10px;cursor:pointer;flex:0 0 auto}
+  .typing{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:18px;border-bottom-left-radius:6px;padding:14px 16px;display:flex;gap:4px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bounce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+  .suggest{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+  .suggest::-webkit-scrollbar{display:none}
+  .sg{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:700;padding:9px 13px;border-radius:999px;cursor:pointer}
+  .composer{flex:0 0 auto;display:flex;gap:10px;padding:8px 16px 14px;align-items:center}
+  .composer input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:13px 16px;font-size:14.5px;font-family:inherit;outline:none}
+  .composer input:focus{border-color:var(--rock)}
+  .send{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--rock),var(--rock-2));display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .draftbox{align-self:flex-start;max-width:90%;background:rgba(199,107,74,.1);border:1px solid rgba(199,107,74,.35);border-radius:16px;padding:13px 15px;animation:pop .25s}
+  .draftbox .lbl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--rock-2);margin-bottom:6px}
+  .draftbox p{margin:0;font-size:14px;line-height:1.5;font-style:italic;color:#e9e2dc}
+  .draftbox .acts{display:flex;gap:8px;margin-top:10px}
+  .draftbox .acts button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:12px;padding:8px;border-radius:10px;cursor:pointer}
+
+  /* profile */
+  .profile-top{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 20px 18px}
+  .bigav{width:92px;height:92px;border-radius:50%;background:linear-gradient(135deg,#3a2f2a,#6a5347);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;border:2px solid var(--line)}
+  .statrow{display:flex;gap:10px;margin:0 20px 18px}
+  .stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+  .stat .n{font-size:22px;font-weight:900}.stat .l{font-size:11px;color:var(--muted);font-weight:700;margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+  .section-t{margin:18px 20px 10px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .listcard{margin:0 20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .li{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:0}
+  .li .ic{width:34px;height:34px;border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:17px}
+  .li .tx{flex:1}.li .tx .t{font-size:15px;font-weight:700}.li .tx .s{font-size:12px;color:var(--muted)}
+
+  .nav{position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(14,13,15,.92);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;align-items:flex-start;padding:10px 8px 0;z-index:30}
+  .navbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700;font-size:11px;padding:6px}
+  .navbtn.on{color:var(--rock-2)}.navbtn svg{width:25px;height:25px}
+  .view{display:none}.view.on{display:block}
+  #v-assistant.on{display:flex}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span id="clock">1:34</span>
+    <span class="dots">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2 0 3.9.8 5.3 2.1l1.2-1.3A9.3 9.3 0 0 0 8.5.5 9.3 9.3 0 0 0 2 3.1l1.2 1.3A7.4 7.4 0 0 1 8.5 2.3Z"/><path d="M8.5 6c1 0 2 .4 2.7 1.1l1.2-1.3a6 6 0 0 0-7.8 0l1.2 1.3A3.8 3.8 0 0 1 8.5 6Z"/><circle cx="8.5" cy="10" r="1.6"/></svg>
+      <svg width="26" height="13" viewBox="0 0 26 13" fill="none"><rect x="1" y="1" width="21" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="3" y="3" width="13" height="7" rx="1.5" fill="currentColor"/><rect x="23.5" y="4.5" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <div class="logo">
+      <svg class="mark" viewBox="0 0 100 100" fill="none">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e08b5c"/><stop offset="1" stop-color="#c76b4a"/></linearGradient></defs>
+        <!-- climbing hold shape -->
+        <path d="M24 64 C18 40 34 20 54 22 C76 24 86 44 78 62 C74 72 64 74 58 66 C53 59 58 50 50 48 C42 46 44 60 36 66 C31 70 27 70 24 64 Z" fill="url(#g)"/>
+        <circle cx="52" cy="42" r="6" fill="#0e0d0f" opacity=".3"/>
+      </svg>
+      <div class="wordmark">hold</div>
+      <div class="tagline">find your climbing partner</div>
+    </div>
+    <div class="splash-cta"><button class="btn btn-primary" onclick="enter()">Get started</button></div>
+  </div>
+
+  <div class="screen" id="screen">
+
+    <!-- DISCOVER -->
+    <section class="view on" id="v-discover">
+      <div class="head"><h2>Discover</h2><div class="row" style="gap:10px"><button class="themebtn" id="tt1" onclick="toggleTheme()">🌙</button><div class="avatar">S</div></div></div>
+      <div class="filterbar" id="filters"></div>
+      <div class="deck" id="deck"></div>
+      <div class="swipe-actions" id="swipeActions">
+        <div class="fab pass" onclick="swipe('pass')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+        <div class="fab like" onclick="swipe('like')"><svg width="28" height="28" viewBox="0 0 24 24" fill="#1a0f09"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.4 2 4.5 5.6 4.5c2 0 3.3 1.1 4.4 2.6 1.1-1.5 2.4-2.6 4.4-2.6 3.6 0 5.3 3.9 3.6 7.2C19.5 16.4 12 21 12 21Z"/></svg></div>
+      </div>
+    </section>
+
+    <!-- ASSISTANT -->
+    <section class="view" id="v-assistant">
+      <div class="head"><h2>Assistant</h2><div class="row" style="gap:10px"><button class="themebtn" id="tt2" onclick="toggleTheme()">🌙</button><div class="avatar" style="background:linear-gradient(135deg,var(--rock),var(--rock-2));color:#1a0f09">✦</div></div></div>
+      <div class="chat" id="chat"></div>
+      <div class="suggest" id="suggest"></div>
+      <div class="composer">
+        <input id="input" placeholder="Ask Hold anything…" onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="send" onclick="sendMsg()"><svg width="20" height="20" viewBox="0 0 24 24" fill="#1a0f09"><path d="M3 11l18-8-8 18-2-7-8-3Z"/></svg></button>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="view" id="v-profile">
+      <div class="head"><h2>Profile</h2><div class="row" style="gap:10px"><button class="themebtn" id="tt3" onclick="toggleTheme()">🌙</button><div class="avatar" style="background:var(--panel2)">⚙️</div></div></div>
+      <div class="profile-top">
+        <div class="bigav">S</div>
+        <div style="font-size:22px;font-weight:900">Sush</div>
+        <div class="row" style="gap:6px"><span class="pill grade">V4–V5 boulder</span><span class="pill">5.11 lead</span></div>
+        <div class="muted" style="font-size:13px">Brooklyn Boulders · GP81 · open to projecting</div>
+      </div>
+      <div class="statrow">
+        <div class="stat"><div class="n" id="conns">12</div><div class="l">Connections</div></div>
+        <div class="stat"><div class="n">38</div><div class="l">Sessions</div></div>
+        <div class="stat"><div class="n">4.9</div><div class="l">Rating</div></div>
+      </div>
+      <div class="section-t">Climbing profile</div>
+      <div class="listcard">
+        <div class="li"><div class="ic">🧗‍♀️</div><div class="tx"><div class="t">Styles</div><div class="s">Overhangs, dynos, projecting</div></div></div>
+        <div class="li"><div class="ic">📅</div><div class="tx"><div class="t">Availability</div><div class="s">Tue/Thu evenings, Sat mornings</div></div></div>
+        <div class="li"><div class="ic">📍</div><div class="tx"><div class="t">Home gyms</div><div class="s">Brooklyn Boulders, GP81</div></div></div>
+        <div class="li"><div class="ic">🎯</div><div class="tx"><div class="t">Goal</div><div class="s">First V6 by spring</div></div></div>
+      </div>
+      <div class="section-t">Preferences</div>
+      <div class="listcard">
+        <div class="li"><div class="ic">🤝</div><div class="tx"><div class="t">Partner type</div><div class="s">Similar grade, regular schedule</div></div></div>
+        <div class="li"><div class="ic">🔔</div><div class="tx"><div class="t">Notify me</div><div class="s">When a match is climbing live nearby</div></div></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="nav" id="nav" style="display:none">
+    <button class="navbtn on" data-v="discover" onclick="go('discover')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>Discover
+    </button>
+    <button class="navbtn" data-v="assistant" onclick="go('assistant')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.1 4.9L19 10l-4.9 2.1L12 17l-2.1-4.9L5 10l4.9-2.1L12 3Z"/></svg>Assistant
+    </button>
+    <button class="navbtn" data-v="profile" onclick="go('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>Profile
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){const c=document.getElementById('clock');function t(){const d=new Date();let h=d.getHours(),m=d.getMinutes();h=h%12||12;c.textContent=h+':'+String(m).padStart(2,'0');}t();setInterval(t,10000);})();
+function enter(){document.getElementById('splash').classList.add('hide');document.getElementById('nav').style.display='flex';if(!chatStarted)startChat();}
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);const icon=t==='light'?'☀️':'🌙';['tt1','tt2','tt3'].forEach(id=>{const b=document.getElementById(id);if(b)b.textContent=icon;});try{localStorage.setItem('hold-theme',t);}catch(e){}}
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';setTheme(cur==='light'?'dark':'light');}
+(function(){let t='dark';try{t=localStorage.getItem('hold-theme')||'dark';}catch(e){}setTheme(t);})();
+function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));document.getElementById('v-'+v).classList.add('on');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v!=='assistant')document.getElementById('screen').scrollTop=0;}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ===== shared climber data ===== */
+const climbers=[
+  {n:'Maya',age:27,gym:'Brooklyn Boulders',grades:['V3–V5 boulder','5.10 lead'],bio:'Projecting overhangs, love a good beta session. Usually here Tue/Thu nights.',meta:['🧗 Boulder + lead','📍 2.1 mi','🕕 Evenings'],g:'linear-gradient(135deg,#4a3a5a,#241c30)',live:true},
+  {n:'Devon',age:31,gym:'VITAL Williamsburg',grades:['V4–V6 boulder'],bio:'Comp background, happy to spot and share training tips. Big on footwork.',meta:['🧗 Boulder','📍 3.4 mi','🌅 Mornings'],g:'linear-gradient(135deg,#3a4a3c,#1c2820)',live:false},
+  {n:'Priya',age:25,gym:'The Cliffs LIC',grades:['5.11 lead','V4 boulder'],bio:'Trad-curious, mostly lead right now. Looking for a steady belay partner.',meta:['🧗 Lead','📍 5.0 mi','🕕 Weeknights'],g:'linear-gradient(135deg,#5a3a2a,#2a1c16)',live:true},
+  {n:'Theo',age:29,gym:'GP81',grades:['V5–V7 boulder'],bio:'Strong but plateaued — down to trade beta and push each other on hard stuff.',meta:['🧗 Boulder','📍 1.2 mi','🗓 Weekends'],g:'linear-gradient(135deg,#2a3a4a,#16222a)',live:false},
+  {n:'Lena',age:24,gym:'Brooklyn Boulders',grades:['V3 boulder','5.10 lead'],bio:'Newer climber, super motivated. Want someone patient to project with!',meta:['🧗 Boulder + lead','📍 2.1 mi','🌙 Tue/Thu'],g:'linear-gradient(135deg,#4a2a3a,#28161f)',live:true}
+];
+
+/* ===== DISCOVER ===== */
+const filters=['Near me','Boulder','Lead','My grade','Live now','Mornings'];
+let active=new Set(['Near me']);let idx=0;
+function renderFilters(){const f=document.getElementById('filters');f.innerHTML='';filters.forEach(x=>{const c=document.createElement('div');c.className='chip'+(active.has(x)?' on':'');c.textContent=x;c.onclick=()=>{active.has(x)?active.delete(x):active.add(x);renderFilters();};f.appendChild(c);});}
+function renderDeck(){
+  const d=document.getElementById('deck');d.innerHTML='';
+  if(idx>=climbers.length){d.innerHTML='<div class="empty"><div style="font-size:40px">🪨</div><div style="font-weight:800;color:var(--ink)">You\'re all caught up</div><div style="font-size:13px">Or ask the Assistant to find more</div><button class="btn btn-ghost" style="width:auto;padding:10px 18px;margin-top:6px" onclick="idx=0;renderDeck()">Start over</button></div>';document.getElementById('swipeActions').style.visibility='hidden';return;}
+  document.getElementById('swipeActions').style.visibility='visible';
+  for(let i=Math.min(idx+1,climbers.length-1);i>=idx;i--){const c=climbers[i];const el=document.createElement('div');el.className='card';el.style.zIndex=10-(i-idx);el.style.transform=i===idx?'none':'scale(.95) translateY(10px)';el.style.opacity=i===idx?1:.6;
+    el.innerHTML=`<div class="photo" style="background:${c.g}"><div class="who"><div class="nm">${c.n}, ${c.age} ${c.live?'<span class="pill live">● live</span>':''}</div><div class="mt">${c.gym}</div></div></div><div class="body"><div class="grades">${c.grades.map(g=>`<span class="pill grade">${g}</span>`).join('')}</div><div class="bio">${c.bio}</div><div class="meta">${c.meta.map(m=>`<span class="pill">${m}</span>`).join('')}</div></div>`;d.appendChild(el);}
+}
+function swipe(dir){const d=document.getElementById('deck');const top=d.lastChild;if(!top||idx>=climbers.length)return;top.style.transform=dir==='like'?'translateX(120%) rotate(12deg)':'translateX(-120%) rotate(-12deg)';top.style.opacity=0;if(dir==='like')toast('💬 Connected with '+climbers[idx].n+'!');idx++;setTimeout(renderDeck,250);}
+
+/* ===== ASSISTANT ===== */
+let chatStarted=false;
+const chat=()=>document.getElementById('chat');
+function scrollChat(){const c=chat();c.scrollTop=c.scrollHeight;}
+function addMsg(text,who){const m=document.createElement('div');m.className='msg '+who;m.innerHTML=text;chat().appendChild(m);scrollChat();return m;}
+function addTyping(){const t=document.createElement('div');t.className='typing';t.innerHTML='<span></span><span></span><span></span>';chat().appendChild(t);scrollChat();return t;}
+function addMatch(c){
+  const m=document.createElement('div');m.className='mini';
+  m.innerHTML=`<div class="pic" style="background:${c.g}"></div><div class="inf"><div class="nm">${c.n}, ${c.age} ${c.live?'<span class="pill live">● live</span>':''}</div><div class="d">${c.grades[0]} · ${c.gym} · ${c.meta[1]}</div></div><div class="go" onclick="draftFor('${c.n}')">Draft intro</div>`;
+  chat().appendChild(m);scrollChat();
+}
+function addDraft(name){
+  const c=climbers.find(x=>x.n===name)||climbers[0];
+  const drafts=[`Hey ${name}! Saw we both climb at ${c.gym} and project around the same grade. I'm usually there ${c.meta[2].replace(/^[^ ]+ /,'').toLowerCase()} — want to link up for a session this week?`,
+  `Hi ${name}! I'm looking for a regular climbing partner at ${c.gym} and your profile looks like a great match. Free to climb sometime soon?`];
+  const d=document.createElement('div');d.className='draftbox';
+  d.innerHTML=`<div class="lbl">Suggested intro to ${name}</div><p>"${drafts[0]}"</p><div class="acts"><button onclick="toast('💬 Sent to ${name}!')">Send</button><button onclick="toast('✎ Opened to edit')">Edit</button></div>`;
+  chat().appendChild(d);scrollChat();
+}
+function draftFor(name){addMsg('Draft an intro to '+name,'me');const t=addTyping();setTimeout(()=>{t.remove();addMsg(`Here's a friendly opener for <b>${name}</b> — personalized to your shared gym and schedule:`,'bot');setTimeout(()=>addDraft(name),250);},900);}
+
+const suggestions=['Find me a V5 partner for Thursday night','Who\'s climbing live near me?','Good beginner-friendly gyms?','What grade should I try next?'];
+function renderSuggest(){const s=document.getElementById('suggest');s.innerHTML='';suggestions.forEach(x=>{const b=document.createElement('div');b.className='sg';b.textContent=x;b.onclick=()=>{document.getElementById('input').value=x;sendMsg();};s.appendChild(b);});}
+
+function startChat(){
+  chatStarted=true;renderSuggest();
+  addMsg('Hey Sush 👋 I\'m your Hold assistant. I can <b>find partners</b>, <b>draft intros</b>, and answer climbing questions. What are you looking for?','bot');
+}
+function botReply(text){
+  const q=text.toLowerCase();const t=addTyping();
+  setTimeout(()=>{
+    t.remove();
+    if(/(find|partner|climb with|belay|v\d|lead|boulder|thursday|tonight|weekend|session)/.test(q) && !/gym|grade|next|beginner/.test(q)){
+      addMsg('On it — here are your top matches based on grade, gym, schedule, and distance:','bot');
+      const picks=[climbers[0],climbers[3],climbers[1]];
+      picks.forEach((c,i)=>setTimeout(()=>addMatch(c),300+i*280));
+      setTimeout(()=>addMsg('Want me to <b>draft an intro</b> to any of them? Just tap "Draft intro."','bot'),300+picks.length*280+200);
+    } else if(/live|near me|now|tonight/.test(q)){
+      addMsg('3 of your matches are climbing <b>live right now</b> nearby 🔴','bot');
+      climbers.filter(c=>c.live).forEach((c,i)=>setTimeout(()=>addMatch(c),300+i*280));
+    } else if(/beginner|new|gym|where/.test(q)){
+      addMsg('Great beginner-friendly gyms near you:<br><br>🧗 <b>Brooklyn Boulders</b> — welcoming, intro classes, lots of V0–V3<br>🧗 <b>VITAL Williamsburg</b> — great setting, social vibe<br>🧗 <b>The Cliffs LIC</b> — big space, ropes + bouldering<br><br>Want me to find a patient partner to start with?','bot');
+    } else if(/grade|next|project|harder|improve/.test(q)){
+      addMsg('You\'re sending <b>V4–V5</b> consistently. A smart next step is to <b>project a V6</b> on overhang — your strength style. I\'d pair you with <b>Theo (V5–V7)</b> to push you. Want an intro?','bot');
+      setTimeout(()=>addMatch(climbers[3]),500);
+    } else {
+      addMsg('I can help you <b>find a partner</b>, see who\'s <b>climbing live nearby</b>, draft a first message, or answer gym and grade questions. Try one of the suggestions below 👇','bot');
+    }
+  },1000);
+}
+function sendMsg(){const i=document.getElementById('input');const v=i.value.trim();if(!v)return;addMsg(v,'me');i.value='';botReply(v);}
+
+renderFilters();renderDeck();
+</script>
+</body>
+</html>
