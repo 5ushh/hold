@@ -2,7 +2,7 @@
 
 **Find your climbing partner.**
 
-Hold is a climbing partner-finder app with a built-in AI assistant. Climbers discover partners near them by grade, gym, schedule, and style — and an AI assistant matchmakes in plain language, drafts intro messages, and answers quick climbing questions.
+Hold is a climbing partner finder app with a built-in AI assistant. Climbers discover partners near them by grade, gym, schedule, and style and an AI assistant matchmakes in plain language, drafts intro messages, and answers quick climbing questions.
 
 > One app so no one has to climb alone.
 
@@ -15,7 +15,7 @@ Hold is a climbing partner-finder app with a built-in AI assistant. Climbers dis
 
 ## This prototype
 
-This repo contains an interactive front-end prototype (`index.html`) — a single, self-contained file with no dependencies. The AI responses and match data are scripted to demonstrate the product flow. Open `index.html` in any browser, or serve it locally:
+This repo contains an interactive front-end prototype (`index.html`) a single, self contained file with no dependencies. The AI responses and match data are scripted to demonstrate the product flow. Open `index.html` in any browser, or serve it locally:
 
 ```bash
 # any static server works, e.g.
@@ -46,4 +46,4 @@ python3 -m http.server 8000
 
 ## Author
 
-Built by Sushmitha Vashist.
+Built by Sush Vashist.
