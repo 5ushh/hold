@@ -44,6 +44,8 @@ python3 -m http.server 8000
 - [ ] "Live now" gym check-ins
 - [ ] Mobile build
 
+Live Demo: https://sushmithavashist.is-a.dev/hold/
+
 ## Author
 
 Built by Sush Vashist.
